@@ -90,7 +90,7 @@
     </section>
 
     <section id="panel-recent" class="panel hidden">
-      <p class="muted">局域网 / 信任设备可见。点击「提取」查看，或删除分享。</p>
+      <p class="muted">信任 IP 的设备可见。点击「提取」查看，或删除分享。</p>
       <div id="recentList"></div>
     </section>
   </div>
@@ -216,13 +216,9 @@ async function init(){
   $('#myip').textContent=cfg.ip||'-';
   const badge=$('#badge');
   const hint=$('#envHint');
-  if(cfg.lan){
-    badge.classList.remove('remote');badge.textContent='局域网环境';
-    hint.textContent='已自动识别为局域网访问：同一网络内的设备用当前地址互传，一个分享码即可。';
-  }else{
-    badge.classList.add('remote');badge.textContent='外网环境';
-    hint.textContent='已自动识别为外网访问：把当前网址和分享码发给任意设备即可取件。';
-  }
+  badge.classList.add('remote');
+  badge.textContent='外网访问';
+  hint.textContent='把当前网址和分享码发给任意设备即可取件，全程只需要一个码。';
   fillTtl($('#ttl'),cfg.defaultTtl||604800);
   if(cfg.trusted)loadRecent();
   const q=new URLSearchParams(location.search).get('c');
