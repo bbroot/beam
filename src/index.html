@@ -20,6 +20,13 @@
   .badge{padding:6px 12px;border-radius:999px;font-size:12px;background:#e8f0ff;color:var(--primary-d);border:1px solid #cfe0ff}
   .badge.remote{background:#fff3e0;color:#a85c00;border-color:#ffd9a0}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(20,40,80,.04)}
+  .servicebar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#f8faff;border:1px solid var(--line);border-radius:11px;margin-bottom:14px;flex-wrap:wrap}
+  .modes{display:flex;gap:6px}
+  .mode{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;color:var(--muted);font:inherit}
+  .mode.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .settings{margin:-4px 0 16px}
+  .settings summary{cursor:pointer;color:var(--primary);font-size:13px}
+  .settings input{margin-bottom:8px}
   .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px}
   .tab,.subtab{appearance:none;border:0;background:none;cursor:pointer;color:var(--muted);padding:9px 16px;border-radius:8px 8px 0 0;font-size:14px}
   .tab.active,.subtab.active{color:var(--primary);background:#eef3ff;font-weight:600}
@@ -32,14 +39,14 @@
   select{max-width:220px}
   .btn{display:inline-block;background:var(--primary);color:#fff;border:0;border-radius:9px;padding:10px 18px;font:inherit;cursor:pointer;margin-top:14px}
   .btn:hover{background:var(--primary-d)}
-  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--line)}
   .hidden{display:none !important}
   .result{margin-top:18px;padding:16px;border-radius:11px;background:#f4fbf7;border:1px solid #cdebd9}
   .ok-title{color:var(--ok);font-weight:700;margin-bottom:10px}
   .row{display:flex;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
   .row>span:first-child{min-width:74px;color:var(--muted);font-size:13px}
   .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:2px;color:var(--code)}
-  .mini{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--primary)}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--primary);text-decoration:none}
   .mini.danger{color:var(--danger)}
   .muted{color:var(--muted);font-size:12px}
   .textbox{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px;max-height:320px;overflow:auto}
@@ -48,7 +55,6 @@
   .item{border-bottom:1px solid var(--line);padding:10px 0}
   .item:last-child{border-bottom:0}
   .item .acts{display:flex;gap:6px;margin-top:6px}
-  .item a{color:var(--primary);text-decoration:none;margin-right:14px}
   .modal{position:fixed;inset:0;background:rgba(15,25,45,.55);display:grid;place-items:center;z-index:50}
   .modal .box{background:#fff;border-radius:14px;padding:26px;width:min(360px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.2)}
   .modal h3{margin:0 0 6px}
@@ -61,13 +67,33 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="logo">W</div>
+      <div class="logo">B</div>
       <div><h1>Beam · 闪传</h1><p>文字 / 文件 / 图片，通过短码在多设备间互传</p></div>
     </div>
     <div id="badge" class="badge">检测中…</div>
   </header>
 
   <div class="card">
+    <div class="servicebar">
+      <div>
+        <b>服务模式</b>
+        <div class="muted" id="modeHint">检测中…</div>
+      </div>
+      <div class="modes">
+        <button class="mode" data-mode="local">本地分享</button>
+        <button class="mode" data-mode="cloud">外网分享</button>
+      </div>
+    </div>
+
+    <details class="settings">
+      <summary>服务地址设置</summary>
+      <label for="localBase">本地服务地址（局域网服务，如 http://192.168.1.10:8787）</label>
+      <input type="text" id="localBase" placeholder="http://192.168.1.10:8787">
+      <label for="cloudBase">外网服务地址（Cloudflare Worker URL）</label>
+      <input type="text" id="cloudBase" placeholder="https://beam.xxx.workers.dev">
+      <button class="btn ghost" id="saveServices">保存地址</button>
+    </details>
+
     <div class="tabs">
       <button class="tab active" data-tab="send">发送</button>
       <button class="tab" data-tab="fetch">提取</button>
@@ -117,7 +143,7 @@
     </section>
 
     <section id="panel-recent" class="panel hidden">
-      <p class="muted">仅本地信任设备可见。点击「提取」查看内容，或删除分享。</p>
+      <p class="muted">仅局域网 / 信任设备可见。点击「提取」查看内容，或删除分享。</p>
       <div id="recentList"></div>
     </section>
   </div>
@@ -128,9 +154,9 @@
 <div id="gate" class="modal hidden">
   <div class="box">
     <h3>需要提取码</h3>
-    <p class="muted">当前网络不在本地信任列表中，请输入提取码后继续。</p>
-    <label for="gateCode">提取码</label>
-    <input type="text" id="gateCode" placeholder="输入提取码" autocomplete="off">
+    <p class="muted">当前网络不在局域网 / 信任列表中，请输入该分享的 4 位提取码。</p>
+    <label for="gateCode">4 位提取码</label>
+    <input type="text" id="gateCode" placeholder="例如 4831" maxlength="4" inputmode="numeric" autocomplete="off">
     <button class="btn" id="btnGate" style="width:100%">验证</button>
   </div>
 </div>
@@ -141,64 +167,86 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 let cfg = null;
-let code = sessionStorage.getItem('beam_code') || '';
+let shareCode = sessionStorage.getItem('beam_share_code') || '';
+let pendingRetry = null;
 
+function isPrivateHost(h){
+  return h==='localhost'||h==='127.0.0.1'||h==='::1'||/^10\./.test(h)||/^192\.168\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h);
+}
+let services = {};
+try{services=JSON.parse(localStorage.getItem('beam_services')||'{}');}catch(e){services={};}
+if(!services.localBase && isPrivateHost(location.hostname)) services.localBase=location.origin;
+if(!services.cloudBase && !isPrivateHost(location.hostname)) services.cloudBase=location.origin;
+let mode = localStorage.getItem('beam_mode') || (isPrivateHost(location.hostname)?'local':'cloud');
+
+function baseUrl(){return (services[mode==='local'?'localBase':'cloudBase']||'').replace(/\/$/,'');}
+function url(path){return baseUrl()+path;}
+function withCode(path){return url(path)+(shareCode?(path.includes('?')?'&':'?')+'k='+encodeURIComponent(shareCode):'');}
+
+let toastTimer;
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function fmtSize(n){n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
 function fmtTime(ts){if(!ts)return'永久';return new Date(ts).toLocaleString('zh-CN',{hour12:false});}
 function typeLabel(t){return {text:'文字',file:'文件',image:'图片'}[t]||t;}
-let toastTimer;
-function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
-function setCookie(c){document.cookie='beam_code='+encodeURIComponent(c)+'; path=/; SameSite=Lax; Max-Age=2592000';}
 
 async function api(path, opts={}){
+  const base=baseUrl();
+  if(!base){toast('请先在「服务地址设置」中填写'+(mode==='local'?'本地':'外网')+'服务地址');throw new Error('NO_BASE');}
   const o=Object.assign({},opts);
   o.headers=Object.assign({},opts.headers||{});
-  if(code)o.headers['X-Access-Code']=code;
+  if(shareCode)o.headers['X-Share-Code']=shareCode;
   let res;
-  try{res=await fetch(path,o);}catch(e){toast('网络错误');throw e;}
-  if(res.status===401){showGate(true);throw new Error('需要提取码');}
+  try{res=await fetch(base+path,o);}catch(e){toast('网络错误');throw e;}
   let data={};try{data=await res.json();}catch(e){}
+  if(res.status===401&&data.needAccessCode){showGate(true);const err=new Error('需要提取码');err.needCode=true;throw err;}
   if(!res.ok)throw new Error(data.error||('请求失败 '+res.status));
   return data;
 }
 
 function showGate(show){$('#gate').classList.toggle('hidden',!show);if(show)setTimeout(()=>$('#gateCode').focus(),50);}
-
 async function submitGate(){
   const v=$('#gateCode').value.trim();
-  if(!v){toast('请输入提取码');return;}
-  code=v;sessionStorage.setItem('beam_code',v);setCookie(v);
-  showGate(false);
-  toast('验证成功');
-  await init();
+  if(!/^\d{4}$/.test(v)){toast('请输入 4 位数字提取码');return;}
+  shareCode=v;
+  sessionStorage.setItem('beam_share_code',v);
+  document.cookie='beam_code='+encodeURIComponent(v)+'; path=/; SameSite=Lax; Max-Age=2592000';
+  showGate(false);toast('验证成功');
+  const fn=pendingRetry;pendingRetry=null;if(fn)await fn();
+}
+
+function updateModeUI(){
+  $$('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+  const base=baseUrl();
+  $('#modeHint').textContent=(mode==='local'?'本地局域网 ':'外网 Cloudflare ')+(base||'（未设置地址）')+(mode==='local'?' · 免提取码':' · 需 4 位提取码');
+  $('#localBase').value=services.localBase||'';
+  $('#cloudBase').value=services.cloudBase||'';
 }
 
 function fillTtl(select,def){
   const opts=[[3600,'1 小时'],[86400,'1 天'],[604800,'7 天'],[2592000,'30 天'],[0,'永久']];
   select.innerHTML=opts.map(([v,l])=>`<option value="${v}" ${v===def?'selected':''}>${l}</option>`).join('');
 }
-
 function switchTab(name){
   $$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
   $$('.panel').forEach(p=>p.classList.toggle('hidden',p.id!=='panel-'+name));
 }
-
 function copyText(t){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('已复制')).catch(()=>fallbackCopy(t));}
   else fallbackCopy(t);
 }
 function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已复制');}catch(e){toast('复制失败');}a.remove();}
-
 function fileToBase64(f){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]||'');r.onerror=reject;r.readAsDataURL(f);});}
 
 function showResult(r){
   const box=$('#sendResult');box.classList.remove('hidden');
   box.innerHTML=`<div class="ok-title">创建成功</div>
     <div class="row"><span>分享码</span><b class="code">${esc(r.code)}</b><button class="mini" onclick="copyText('${esc(r.code)}')">复制</button></div>
+    <div class="row"><span>提取码</span><b class="code">${esc(r.accessCode)}</b><button class="mini" onclick="copyText('${esc(r.accessCode)}')">复制</button></div>
     <div class="row"><span>提取链接</span><input type="text" id="newUrl" readonly value="${esc(r.url)}"><button class="mini" onclick="copyText(document.getElementById('newUrl').value)">复制</button></div>
+    <div class="row"><span>带码链接</span><input type="text" id="newUrlK" readonly value="${esc(r.url+'&k='+r.accessCode)}"><button class="mini" onclick="copyText(document.getElementById('newUrlK').value)">复制</button></div>
     <div class="row"><span>有效期至</span><span>${r.expiresAt?fmtTime(r.expiresAt):'永久'}</span></div>
-    ${r.directUrl?`<div class="row"><span>直链</span><a href="${esc(r.directUrl)}" target="_blank">${esc(r.type==='image'?'打开图片':'下载文件')}</a></div>`:''}`;
+    ${r.directUrl?`<div class="row"><span>直链</span><a href="${esc(withCode('/d/'+r.code))}" target="_blank">${esc(r.type==='image'?'打开图片':'下载文件')}</a></div>`:''}`;
 }
 
 async function sendText(){
@@ -207,9 +255,8 @@ async function sendText(){
   try{
     const r=await api('/api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'text',text,ttl:Number($('#ttlText').value)})});
     showResult(r);
-  }catch(e){if(e.message!=='需要提取码')toast(e.message);}
+  }catch(e){if(e.message!=='需要提取码'&&e.message!=='NO_BASE')toast(e.message);}
 }
-
 async function sendFile(kind){
   const input=kind==='image'?$('#imageInput'):$('#fileInput');
   const f=input.files[0];
@@ -219,19 +266,20 @@ async function sendFile(kind){
     const data=await fileToBase64(f);
     const r=await api('/api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:kind,data,name:f.name,mime:f.type||'application/octet-stream',ttl:Number(kind==='image'?$('#ttlImage').value:$('#ttlFile').value)})});
     showResult(r);
-  }catch(e){if(e.message!=='需要提取码')toast(e.message);}
+  }catch(e){if(e.message!=='需要提取码'&&e.message!=='NO_BASE')toast(e.message);}
 }
 
 async function doFetch(){
   const c=$('#fetchCode').value.trim().toUpperCase();
   if(c.length<4){toast('请输入至少 4 位分享码');return;}
   let r;
-  try{r=await api('/api/get/'+encodeURIComponent(c));}catch(e){if(e.message!=='需要提取码')toast(e.message);return;}
+  try{r=await api('/api/get/'+encodeURIComponent(c));}
+  catch(e){if(e.needCode)pendingRetry=doFetch;else if(e.message!=='NO_BASE')toast(e.message);return;}
   const box=$('#fetchResult');box.classList.remove('hidden');
   let body='';
   if(r.type==='text')body=`<pre id="fetchedText" class="textbox">${esc(r.content)}</pre><button class="mini" onclick="copyText(document.getElementById('fetchedText').textContent)">复制全文</button>`;
-  if(r.type==='image')body=`<img id="imgPreview" class="preview" alt="图片"><div class="row"><a href="/d/${esc(r.code)}?inline=1" target="_blank">打开图片</a><a href="/d/${esc(r.code)}" download>下载原图</a></div>`;
-  if(r.type==='file')body=`<div class="row"><a class="btn" href="/d/${esc(r.code)}" download="${esc(r.name)}">下载 ${esc(r.name)}</a></div>`;
+  if(r.type==='image')body=`<img id="imgPreview" class="preview" alt="图片"><div class="row"><a class="mini" href="${esc(withCode('/d/'+r.code+'?inline=1'))}" target="_blank">打开图片</a><a class="mini" href="${esc(withCode('/d/'+r.code))}" download>下载原图</a></div>`;
+  if(r.type==='file')body=`<div class="row"><a class="btn" href="${esc(withCode('/d/'+r.code))}" download="${esc(r.name)}">下载 ${esc(r.name)}</a></div>`;
   box.innerHTML=`<div class="ok-title">找到分享</div>
     <div class="row"><span>类型</span><span>${typeLabel(r.type)}</span></div>
     ${r.name?`<div class="row"><span>名称</span><span>${esc(r.name)}</span></div>`:''}
@@ -242,9 +290,9 @@ async function doFetch(){
 }
 
 async function loadImageBlob(c){
-  const headers={};if(code)headers['X-Access-Code']=code;
+  const headers={};if(shareCode)headers['X-Share-Code']=shareCode;
   try{
-    const res=await fetch('/d/'+c+'?inline=1',{headers});
+    const res=await fetch(withCode('/d/'+c+'?inline=1'),{headers});
     if(!res.ok)return;
     const img=$('#imgPreview');
     if(img)img.src=URL.createObjectURL(await res.blob());
@@ -258,24 +306,24 @@ async function loadRecent(){
     if(!r.items.length){box.innerHTML='<p class="muted">暂无分享</p>';return;}
     box.innerHTML=r.items.map(it=>`<div class="item">
       <div><b>${esc(it.code)}</b> <span class="tag">${typeLabel(it.type)}</span> ${esc(it.name||'')}</div>
-      <div class="muted">${fmtSize(it.size)} · ${fmtTime(it.createdAt)} · ${it.expiresAt?'至 '+fmtTime(it.expiresAt):'永久'}</div>
+      <div class="muted">${fmtSize(it.size)} · ${fmtTime(it.createdAt)} · 提取码 ${esc(it.accessCode||'-')} · ${it.expiresAt?'至 '+fmtTime(it.expiresAt):'永久'}</div>
       <div class="acts"><button class="mini" onclick="fillFetch('${esc(it.code)}')">提取</button><button class="mini danger" onclick="delShare('${esc(it.code)}')">删除</button></div>
     </div>`).join('');
-  }catch(e){box.innerHTML='<p class="muted">'+(e.message==='需要提取码'?'需提取码后查看':esc(e.message))+'</p>';}
+  }catch(e){box.innerHTML='<p class="muted">'+esc(e.message==='NO_BASE'?'请先设置服务地址':e.message)+'</p>';}
 }
 
 function fillFetch(c){switchTab('fetch');$('#fetchCode').value=c;doFetch();}
-async function delShare(c){if(!confirm('删除分享 '+c+'？'))return;try{await api('/api/delete/'+c,{method:'POST'});toast('已删除');await loadRecent();}catch(e){if(e.message!=='需要提取码')toast(e.message);}}
+async function delShare(c){if(!confirm('删除分享 '+c+'？'))return;try{await api('/api/delete/'+c,{method:'POST'});toast('已删除');await loadRecent();}catch(e){if(e.message!=='需要提取码'&&e.message!=='NO_BASE')toast(e.message);}}
 
 async function init(){
+  updateModeUI();
   try{cfg=await api('/api/config');}catch(e){return;}
   $('#myip').textContent=cfg.ip||'-';
   const badge=$('#badge');
-  if(cfg.requireCode){badge.classList.add('remote');badge.textContent='外部访问 · 需提取码';}
-  else{badge.classList.remove('remote');badge.textContent='本地直连 · 免提取码';}
+  if(cfg.trusted){badge.classList.remove('remote');badge.textContent='局域网 / 信任网络 · 免提取码';}
+  else{badge.classList.add('remote');badge.textContent='外网访问 · 需 4 位提取码';}
   const def=cfg.defaultTtl||604800;
   fillTtl($('#ttlText'),def);fillTtl($('#ttlFile'),def);fillTtl($('#ttlImage'),def);
-  if(cfg.requireCode&&!code){showGate(true);return;}
   showGate(false);
   if(cfg.trusted)loadRecent();
   const q=new URLSearchParams(location.search).get('c');
@@ -287,6 +335,13 @@ $$('.subtab').forEach(b=>b.addEventListener('click',()=>{
   $$('.subtab').forEach(x=>x.classList.toggle('active',x===b));
   $$('.subpanel').forEach(p=>p.classList.toggle('hidden',p.id!=='sub-'+b.dataset.sub));
 }));
+$$('.mode').forEach(b=>b.addEventListener('click',async()=>{mode=b.dataset.mode;localStorage.setItem('beam_mode',mode);await init();}));
+$('#saveServices').addEventListener('click',async()=>{
+  services.localBase=$('#localBase').value.trim().replace(/\/$/,'');
+  services.cloudBase=$('#cloudBase').value.trim().replace(/\/$/,'');
+  localStorage.setItem('beam_services',JSON.stringify(services));
+  toast('已保存');await init();
+});
 $('#btnText').addEventListener('click',sendText);
 $('#btnFile').addEventListener('click',()=>sendFile('file'));
 $('#btnImage').addEventListener('click',()=>sendFile('image'));
