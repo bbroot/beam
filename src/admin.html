@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>workjs · 管理后台</title>
+<style>
+  :root{--bg:#f5f7fb;--card:#fff;--line:#e3e8f0;--text:#1c2434;--muted:#7a869a;--primary:#3b6ef5;--danger:#d64545}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0}
+  header a{color:var(--primary);text-decoration:none;font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(20,40,80,.04)}
+  .hidden{display:none !important}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  input[type=password]{width:100%;max-width:320px;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit}
+  .btn{display:inline-block;background:var(--primary);color:#fff;border:0;border-radius:9px;padding:9px 16px;font:inherit;cursor:pointer;margin-top:14px}
+  .btn:hover{filter:brightness(.94)}
+  .btn.danger{background:var(--danger)}
+  .btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--line)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .muted{color:var(--muted);font-size:12px}
+  .tag{font-size:11px;background:#eef3ff;color:#2b57d0;padding:1px 7px;border-radius:5px}
+  .item{border-bottom:1px solid var(--line);padding:12px 0}
+  .item:last-child{border-bottom:0}
+  .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}
+  .acts{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--primary);text-decoration:none}
+  .mini.danger{color:var(--danger)}
+  .modal{position:fixed;inset:0;background:rgba(15,25,45,.55);display:grid;place-items:center;z-index:50}
+  .modal .box{background:#fff;border-radius:14px;padding:22px;width:min(560px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+  pre{white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto;background:#f8f9fc;border:1px solid var(--line);border-radius:9px;padding:12px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c2434;color:#fff;padding:9px 18px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:60;font-size:13px}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>workjs · 管理后台</h1>
+    <a href="/">← 返回首页</a>
+  </header>
+
+  <div id="login" class="card">
+    <p class="muted">请输入管理员密码（wrangler.toml 中的 ADMIN_PASSWORD）。</p>
+    <label for="pw">管理员密码</label>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="管理员密码">
+    <div><button class="btn" id="btnLogin">登录</button></div>
+  </div>
+
+  <div id="panel" class="card hidden">
+    <div class="bar">
+      <div>分享总数：<b id="total">0</b></div>
+      <div>
+        <button class="btn ghost" id="btnRefresh">刷新</button>
+        <button class="btn danger" id="btnClear">清空全部</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div id="viewModal" class="modal hidden">
+  <div class="box">
+    <div class="bar"><b id="viewTitle">内容</b><button class="mini" onclick="closeView()">关闭</button></div>
+    <pre id="viewText"></pre>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let toastTimer;
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtSize(n){n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function fmtTime(ts){return ts?new Date(ts).toLocaleString('zh-CN',{hour12:false}):'永久';}
+function typeLabel(t){return {text:'文字',file:'文件',image:'图片'}[t]||t;}
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+
+function showLogin(){$('#login').classList.remove('hidden');$('#panel').classList.add('hidden');}
+function showPanel(){$('#login').classList.add('hidden');$('#panel').classList.remove('hidden');}
+
+async function req(path, opts={}){
+  let res;
+  try{res=await fetch(path,opts);}catch(e){toast('网络错误');throw e;}
+  if(res.status===401){showLogin();throw new Error('需要管理员密码');}
+  let data={};try{data=await res.json();}catch(e){}
+  if(!res.ok)throw new Error(data.error||('请求失败 '+res.status));
+  return data;
+}
+
+async function login(){
+  const pw=$('#pw').value;
+  if(!pw){toast('请输入密码');return;}
+  let res,data={};
+  try{
+    res=await fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    data=await res.json().catch(()=>({}));
+  }catch(e){toast('网络错误');return;}
+  if(!res.ok){toast(data.error||'登录失败');return;}
+  $('#pw').value='';
+  await load();
+}
+
+async function load(){
+  try{
+    const data=await req('/admin/api/list?limit=200');
+    showPanel();
+    render(data);
+  }catch(e){if(e.message!=='需要管理员密码')toast(e.message);}
+}
+
+function render(data){
+  $('#total').textContent=data.total;
+  const box=$('#list');
+  if(!data.items.length){box.innerHTML='<p class="muted">暂无分享</p>';return;}
+  box.innerHTML=data.items.map(it=>`<div class="item">
+    <div class="line"><b class="code">${esc(it.code)}</b><span class="tag">${typeLabel(it.type)}</span><span>${esc(it.name||'')}</span></div>
+    <div class="muted">${fmtSize(it.size)} · 创建于 ${fmtTime(it.createdAt)} · 到期 ${fmtTime(it.expiresAt)}</div>
+    <div class="acts">
+      <button class="mini" onclick="viewShare('${esc(it.code)}','${esc(it.type)}')">查看</button>
+      <a class="mini" href="/admin/d/${esc(it.code)}${it.type==='image'?'?inline=1':''}" target="_blank">${it.type==='text'?'下载文本':'打开/下载'}</a>
+      <button class="mini danger" onclick="del('${esc(it.code)}')">删除</button>
+    </div>
+  </div>`).join('');
+}
+
+async function viewShare(code,type){
+  if(type!=='text'){window.open('/admin/d/'+code+(type==='image'?'?inline=1':''),'_blank');return;}
+  try{
+    const r=await req('/admin/api/get/'+code);
+    $('#viewTitle').textContent='分享 '+code;
+    $('#viewText').textContent=r.content;
+    $('#viewModal').classList.remove('hidden');
+  }catch(e){toast(e.message);}
+}
+function closeView(){$('#viewModal').classList.add('hidden');}
+
+async function del(code){
+  if(!confirm('删除分享 '+code+'？'))return;
+  try{await req('/admin/api/delete/'+code,{method:'POST'});toast('已删除');await load();}catch(e){toast(e.message);}
+}
+
+async function clearAll(){
+  if(!confirm('确定清空全部分享？此操作不可恢复。'))return;
+  try{const r=await req('/admin/api/clear',{method:'POST'});toast('已删除 '+r.deleted+' 条');await load();}catch(e){toast(e.message);}
+}
+
+$('#btnLogin').addEventListener('click',login);
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+$('#btnRefresh').addEventListener('click',load);
+$('#btnClear').addEventListener('click',clearAll);
+$('#viewModal').addEventListener('click',e=>{if(e.target.id==='viewModal')closeView();});
+
+load();
+</script>
+</body>
+</html>

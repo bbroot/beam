@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>workjs · 设备中转站</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#fff; --line:#e3e8f0; --text:#1c2434; --muted:#7a869a;
+    --primary:#3b6ef5; --primary-d:#2b57d0; --ok:#17864b; --danger:#d64545; --code:#0b6e6e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:24px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;border-radius:11px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px}
+  h1{font-size:20px;margin:0;letter-spacing:.5px}
+  header p{margin:0;color:var(--muted);font-size:12px}
+  .badge{padding:6px 12px;border-radius:999px;font-size:12px;background:#e8f0ff;color:var(--primary-d);border:1px solid #cfe0ff}
+  .badge.remote{background:#fff3e0;color:#a85c00;border-color:#ffd9a0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(20,40,80,.04)}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px}
+  .tab,.subtab{appearance:none;border:0;background:none;cursor:pointer;color:var(--muted);padding:9px 16px;border-radius:8px 8px 0 0;font-size:14px}
+  .tab.active,.subtab.active{color:var(--primary);background:#eef3ff;font-weight:600}
+  .subtabs{display:flex;gap:6px;margin-bottom:16px}
+  .subtab{border-radius:8px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  textarea,input[type=text],select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit;background:#fff;color:var(--text)}
+  textarea{min-height:150px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+  input[type=file]{width:100%;padding:10px;border:1px dashed var(--line);border-radius:9px;background:#fafbfe}
+  select{max-width:220px}
+  .btn{display:inline-block;background:var(--primary);color:#fff;border:0;border-radius:9px;padding:10px 18px;font:inherit;cursor:pointer;margin-top:14px}
+  .btn:hover{background:var(--primary-d)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .hidden{display:none !important}
+  .result{margin-top:18px;padding:16px;border-radius:11px;background:#f4fbf7;border:1px solid #cdebd9}
+  .ok-title{color:var(--ok);font-weight:700;margin-bottom:10px}
+  .row{display:flex;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
+  .row>span:first-child{min-width:74px;color:var(--muted);font-size:13px}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:2px;color:var(--code)}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--primary)}
+  .mini.danger{color:var(--danger)}
+  .muted{color:var(--muted);font-size:12px}
+  .textbox{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px;max-height:320px;overflow:auto}
+  .preview{max-width:100%;max-height:360px;border-radius:9px;border:1px solid var(--line);display:block;margin:10px 0}
+  .tag{font-size:11px;background:#eef3ff;color:var(--primary-d);padding:1px 7px;border-radius:5px}
+  .item{border-bottom:1px solid var(--line);padding:10px 0}
+  .item:last-child{border-bottom:0}
+  .item .acts{display:flex;gap:6px;margin-top:6px}
+  .item a{color:var(--primary);text-decoration:none;margin-right:14px}
+  .modal{position:fixed;inset:0;background:rgba(15,25,45,.55);display:grid;place-items:center;z-index:50}
+  .modal .box{background:#fff;border-radius:14px;padding:26px;width:min(360px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+  .modal h3{margin:0 0 6px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c2434;color:#fff;padding:9px 18px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:60;font-size:13px}
+  .toast.show{opacity:1}
+  footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">W</div>
+      <div><h1>workjs · 设备中转站</h1><p>文字 / 文件 / 图片，通过短码在多设备间互传</p></div>
+    </div>
+    <div id="badge" class="badge">检测中…</div>
+  </header>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="send">发送</button>
+      <button class="tab" data-tab="fetch">提取</button>
+      <button class="tab" data-tab="recent">最近分享</button>
+    </div>
+
+    <section id="panel-send" class="panel">
+      <div class="subtabs">
+        <button class="subtab active" data-sub="text">文字</button>
+        <button class="subtab" data-sub="file">文件</button>
+        <button class="subtab" data-sub="image">图片</button>
+      </div>
+
+      <div id="sub-text" class="subpanel">
+        <label for="textInput">要发送的文字</label>
+        <textarea id="textInput" placeholder="粘贴文字、链接或笔记…"></textarea>
+        <label for="ttlText">有效期</label>
+        <select id="ttlText"></select>
+        <button class="btn" id="btnText">生成分享码</button>
+      </div>
+
+      <div id="sub-file" class="subpanel hidden">
+        <label for="fileInput">选择文件</label>
+        <input type="file" id="fileInput">
+        <label for="ttlFile">有效期</label>
+        <select id="ttlFile"></select>
+        <button class="btn" id="btnFile">上传并生成分享码</button>
+      </div>
+
+      <div id="sub-image" class="subpanel hidden">
+        <label for="imageInput">选择图片</label>
+        <input type="file" id="imageInput" accept="image/*">
+        <img id="imgPreviewLocal" class="preview hidden" alt="预览">
+        <label for="ttlImage">有效期</label>
+        <select id="ttlImage"></select>
+        <button class="btn" id="btnImage">上传并生成分享码</button>
+      </div>
+
+      <div id="sendResult" class="result hidden"></div>
+    </section>
+
+    <section id="panel-fetch" class="panel hidden">
+      <label for="fetchCode">输入分享码</label>
+      <input type="text" id="fetchCode" placeholder="例如 H3K9QW" maxlength="16" autocomplete="off">
+      <button class="btn" id="btnFetch">提取</button>
+      <div id="fetchResult" class="result hidden"></div>
+    </section>
+
+    <section id="panel-recent" class="panel hidden">
+      <p class="muted">仅本地信任设备可见。点击「提取」查看内容，或删除分享。</p>
+      <div id="recentList"></div>
+    </section>
+  </div>
+
+  <footer>workjs · Cloudflare Worker + KV · 当前 IP：<span id="myip">-</span></footer>
+</div>
+
+<div id="gate" class="modal hidden">
+  <div class="box">
+    <h3>需要提取码</h3>
+    <p class="muted">当前网络不在本地信任列表中，请输入提取码后继续。</p>
+    <label for="gateCode">提取码</label>
+    <input type="text" id="gateCode" placeholder="输入提取码" autocomplete="off">
+    <button class="btn" id="btnGate" style="width:100%">验证</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+let cfg = null;
+let code = sessionStorage.getItem('workjs_code') || '';
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtSize(n){n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function fmtTime(ts){if(!ts)return'永久';return new Date(ts).toLocaleString('zh-CN',{hour12:false});}
+function typeLabel(t){return {text:'文字',file:'文件',image:'图片'}[t]||t;}
+let toastTimer;
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+function setCookie(c){document.cookie='workjs_code='+encodeURIComponent(c)+'; path=/; SameSite=Lax; Max-Age=2592000';}
+
+async function api(path, opts={}){
+  const o=Object.assign({},opts);
+  o.headers=Object.assign({},opts.headers||{});
+  if(code)o.headers['X-Access-Code']=code;
+  let res;
+  try{res=await fetch(path,o);}catch(e){toast('网络错误');throw e;}
+  if(res.status===401){showGate(true);throw new Error('需要提取码');}
+  let data={};try{data=await res.json();}catch(e){}
+  if(!res.ok)throw new Error(data.error||('请求失败 '+res.status));
+  return data;
+}
+
+function showGate(show){$('#gate').classList.toggle('hidden',!show);if(show)setTimeout(()=>$('#gateCode').focus(),50);}
+
+async function submitGate(){
+  const v=$('#gateCode').value.trim();
+  if(!v){toast('请输入提取码');return;}
+  code=v;sessionStorage.setItem('workjs_code',v);setCookie(v);
+  showGate(false);
+  toast('验证成功');
+  await init();
+}
+
+function fillTtl(select,def){
+  const opts=[[3600,'1 小时'],[86400,'1 天'],[604800,'7 天'],[2592000,'30 天'],[0,'永久']];
+  select.innerHTML=opts.map(([v,l])=>`<option value="${v}" ${v===def?'selected':''}>${l}</option>`).join('');
+}
+
+function switchTab(name){
+  $$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  $$('.panel').forEach(p=>p.classList.toggle('hidden',p.id!=='panel-'+name));
+}
+
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('已复制')).catch(()=>fallbackCopy(t));}
+  else fallbackCopy(t);
+}
+function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已复制');}catch(e){toast('复制失败');}a.remove();}
+
+function fileToBase64(f){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]||'');r.onerror=reject;r.readAsDataURL(f);});}
+
+function showResult(r){
+  const box=$('#sendResult');box.classList.remove('hidden');
+  box.innerHTML=`<div class="ok-title">创建成功</div>
+    <div class="row"><span>分享码</span><b class="code">${esc(r.code)}</b><button class="mini" onclick="copyText('${esc(r.code)}')">复制</button></div>
+    <div class="row"><span>提取链接</span><input type="text" id="newUrl" readonly value="${esc(r.url)}"><button class="mini" onclick="copyText(document.getElementById('newUrl').value)">复制</button></div>
+    <div class="row"><span>有效期至</span><span>${r.expiresAt?fmtTime(r.expiresAt):'永久'}</span></div>
+    ${r.directUrl?`<div class="row"><span>直链</span><a href="${esc(r.directUrl)}" target="_blank">${esc(r.type==='image'?'打开图片':'下载文件')}</a></div>`:''}`;
+}
+
+async function sendText(){
+  const text=$('#textInput').value;
+  if(!text.trim()){toast('请输入内容');return;}
+  try{
+    const r=await api('/api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'text',text,ttl:Number($('#ttlText').value)})});
+    showResult(r);
+  }catch(e){if(e.message!=='需要提取码')toast(e.message);}
+}
+
+async function sendFile(kind){
+  const input=kind==='image'?$('#imageInput'):$('#fileInput');
+  const f=input.files[0];
+  if(!f){toast('请选择文件');return;}
+  if(f.size>cfg.maxFileSize){toast('文件超过 '+fmtSize(cfg.maxFileSize)+' 限制');return;}
+  try{
+    const data=await fileToBase64(f);
+    const r=await api('/api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:kind,data,name:f.name,mime:f.type||'application/octet-stream',ttl:Number(kind==='image'?$('#ttlImage').value:$('#ttlFile').value)})});
+    showResult(r);
+  }catch(e){if(e.message!=='需要提取码')toast(e.message);}
+}
+
+async function doFetch(){
+  const c=$('#fetchCode').value.trim().toUpperCase();
+  if(c.length<4){toast('请输入至少 4 位分享码');return;}
+  let r;
+  try{r=await api('/api/get/'+encodeURIComponent(c));}catch(e){if(e.message!=='需要提取码')toast(e.message);return;}
+  const box=$('#fetchResult');box.classList.remove('hidden');
+  let body='';
+  if(r.type==='text')body=`<pre id="fetchedText" class="textbox">${esc(r.content)}</pre><button class="mini" onclick="copyText(document.getElementById('fetchedText').textContent)">复制全文</button>`;
+  if(r.type==='image')body=`<img id="imgPreview" class="preview" alt="图片"><div class="row"><a href="/d/${esc(r.code)}?inline=1" target="_blank">打开图片</a><a href="/d/${esc(r.code)}" download>下载原图</a></div>`;
+  if(r.type==='file')body=`<div class="row"><a class="btn" href="/d/${esc(r.code)}" download="${esc(r.name)}">下载 ${esc(r.name)}</a></div>`;
+  box.innerHTML=`<div class="ok-title">找到分享</div>
+    <div class="row"><span>类型</span><span>${typeLabel(r.type)}</span></div>
+    ${r.name?`<div class="row"><span>名称</span><span>${esc(r.name)}</span></div>`:''}
+    <div class="row"><span>大小</span><span>${fmtSize(r.size)}</span></div>
+    <div class="row"><span>创建于</span><span>${fmtTime(r.createdAt)}</span></div>
+    ${body}`;
+  if(r.type==='image')loadImageBlob(r.code);
+}
+
+async function loadImageBlob(c){
+  const headers={};if(code)headers['X-Access-Code']=code;
+  try{
+    const res=await fetch('/d/'+c+'?inline=1',{headers});
+    if(!res.ok)return;
+    const img=$('#imgPreview');
+    if(img)img.src=URL.createObjectURL(await res.blob());
+  }catch(e){}
+}
+
+async function loadRecent(){
+  const box=$('#recentList');
+  try{
+    const r=await api('/api/list?limit=20');
+    if(!r.items.length){box.innerHTML='<p class="muted">暂无分享</p>';return;}
+    box.innerHTML=r.items.map(it=>`<div class="item">
+      <div><b>${esc(it.code)}</b> <span class="tag">${typeLabel(it.type)}</span> ${esc(it.name||'')}</div>
+      <div class="muted">${fmtSize(it.size)} · ${fmtTime(it.createdAt)} · ${it.expiresAt?'至 '+fmtTime(it.expiresAt):'永久'}</div>
+      <div class="acts"><button class="mini" onclick="fillFetch('${esc(it.code)}')">提取</button><button class="mini danger" onclick="delShare('${esc(it.code)}')">删除</button></div>
+    </div>`).join('');
+  }catch(e){box.innerHTML='<p class="muted">'+(e.message==='需要提取码'?'需提取码后查看':esc(e.message))+'</p>';}
+}
+
+function fillFetch(c){switchTab('fetch');$('#fetchCode').value=c;doFetch();}
+async function delShare(c){if(!confirm('删除分享 '+c+'？'))return;try{await api('/api/delete/'+c,{method:'POST'});toast('已删除');await loadRecent();}catch(e){if(e.message!=='需要提取码')toast(e.message);}}
+
+async function init(){
+  try{cfg=await api('/api/config');}catch(e){return;}
+  $('#myip').textContent=cfg.ip||'-';
+  const badge=$('#badge');
+  if(cfg.requireCode){badge.classList.add('remote');badge.textContent='外部访问 · 需提取码';}
+  else{badge.classList.remove('remote');badge.textContent='本地直连 · 免提取码';}
+  const def=cfg.defaultTtl||604800;
+  fillTtl($('#ttlText'),def);fillTtl($('#ttlFile'),def);fillTtl($('#ttlImage'),def);
+  if(cfg.requireCode&&!code){showGate(true);return;}
+  showGate(false);
+  if(cfg.trusted)loadRecent();
+  const q=new URLSearchParams(location.search).get('c');
+  if(q){switchTab('fetch');$('#fetchCode').value=q.toUpperCase();await doFetch();}
+}
+
+$$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+$$('.subtab').forEach(b=>b.addEventListener('click',()=>{
+  $$('.subtab').forEach(x=>x.classList.toggle('active',x===b));
+  $$('.subpanel').forEach(p=>p.classList.toggle('hidden',p.id!=='sub-'+b.dataset.sub));
+}));
+$('#btnText').addEventListener('click',sendText);
+$('#btnFile').addEventListener('click',()=>sendFile('file'));
+$('#btnImage').addEventListener('click',()=>sendFile('image'));
+$('#btnFetch').addEventListener('click',doFetch);
+$('#fetchCode').addEventListener('keydown',e=>{if(e.key==='Enter')doFetch();});
+$('#btnGate').addEventListener('click',submitGate);
+$('#gateCode').addEventListener('keydown',e=>{if(e.key==='Enter')submitGate();});
+$('#imageInput').addEventListener('change',()=>{
+  const f=$('#imageInput').files[0];const p=$('#imgPreviewLocal');
+  if(f&&f.type.startsWith('image/')){p.src=URL.createObjectURL(f);p.classList.remove('hidden');}
+  else p.classList.add('hidden');
+});
+
+init();
+</script>
+</body>
+</html>
