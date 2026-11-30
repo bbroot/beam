@@ -20,7 +20,6 @@
   .badge{padding:6px 12px;border-radius:999px;font-size:12px;background:#e8f0ff;color:var(--primary-d);border:1px solid #cfe0ff}
   .badge.remote{background:#e8f7ef;color:var(--ok);border-color:#cdebd9}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(20,40,80,.04)}
-  .hint{padding:10px 14px;background:#f8faff;border:1px solid var(--line);border-radius:11px;margin-bottom:16px;color:var(--muted);font-size:13px}
   .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px}
   .tab{appearance:none;border:0;background:none;cursor:pointer;color:var(--muted);padding:9px 16px;border-radius:8px 8px 0 0;font-size:14px}
   .tab.active{color:var(--primary);background:#eef3ff;font-weight:600}
@@ -58,12 +57,10 @@
       <div class="logo">B</div>
       <div><h1>Beam · 闪传</h1><p>文字 / 图片 / 文件，一个码搞定</p></div>
     </div>
-    <div id="badge" class="badge">检测中…</div>
+    <div id="badge" class="badge">一个码 · 多设备互传</div>
   </header>
 
   <div class="card">
-    <div class="hint" id="envHint">正在自动识别当前环境…</div>
-
     <div class="tabs">
       <button class="tab active" data-tab="send">发送</button>
       <button class="tab" data-tab="fetch">提取</button>
@@ -214,11 +211,6 @@ async function delShare(c){if(!confirm('删除分享 '+c+'？'))return;try{await
 async function init(){
   try{cfg=await api('/api/config');}catch(e){return;}
   $('#myip').textContent=cfg.ip||'-';
-  const badge=$('#badge');
-  const hint=$('#envHint');
-  badge.classList.add('remote');
-  badge.textContent='外网访问';
-  hint.textContent='把当前网址和分享码发给任意设备即可取件，全程只需要一个码。';
   fillTtl($('#ttl'),cfg.defaultTtl||604800);
   if(cfg.trusted)loadRecent();
   const q=new URLSearchParams(location.search).get('c');
