@@ -9,7 +9,7 @@ const KEY_PREFIX = 'share:';
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-Share-Code, X-Admin-Token, X-Access-Code',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Token',
 };
 
 function json(data, status = 200, headers = {}) {
@@ -58,7 +58,7 @@ function matchIp(ip, entry) {
   return (a & mask) === (b & mask);
 }
 
-// 局域网私有地址天然视为本地，免提取码
+// 局域网私有地址自动识别为本地环境
 function isPrivateIp(ip) {
   return (
     ip === '127.0.0.1' ||
@@ -85,23 +85,6 @@ function cookieValue(request, name) {
   const raw = request.headers.get('Cookie') || '';
   const hit = raw.split(';').map((s) => s.trim()).find((s) => s.startsWith(name + '='));
   return hit ? decodeURIComponent(hit.slice(name.length + 1)) : '';
-}
-
-function getShareCode(request) {
-  return (
-    request.headers.get('X-Share-Code') ||
-    request.headers.get('X-Access-Code') ||
-    cookieValue(request, 'beam_code') ||
-    new URL(request.url).searchParams.get('k') ||
-    ''
-  );
-}
-
-// 每条分享自带提取码；局域网/信任 IP 免输，外部必须匹配
-function shareUnlocked(request, env, rec) {
-  if (!rec.accessCode) return true;
-  if (isTrusted(clientIp(request), env.TRUSTED_IPS)) return true;
-  return getShareCode(request) === rec.accessCode;
 }
 
 // ---------- 管理后台 ----------
@@ -158,7 +141,6 @@ async function adminList(env, url) {
       size: rec.size,
       createdAt: rec.createdAt,
       expiresAt: rec.expiresAt,
-      accessCode: rec.accessCode || '',
       text: rec.type === 'text' ? rec.content : null,
     });
   }
@@ -180,10 +162,6 @@ function genCode() {
   const bytes = new Uint8Array(CODE_LEN);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join('');
-}
-
-function genAccessCode() {
-  return String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
 }
 
 function b64ToBytes(b64) {
@@ -267,7 +245,6 @@ async function createShare(request, env, origin) {
     content,
     createdAt: now,
     expiresAt: ttl > 0 ? now + ttl * 1000 : null,
-    accessCode: genAccessCode(),
   };
   const options = ttl > 0 ? { expirationTtl: ttl } : {};
   await env.BEAM_KV.put(KEY_PREFIX + code, JSON.stringify(record), options);
@@ -278,7 +255,6 @@ async function createShare(request, env, origin) {
     type,
     url: `${origin}/?c=${code}`,
     directUrl: type === 'text' ? null : `${origin}/d/${code}`,
-    accessCode: record.accessCode,
     expiresAt: record.expiresAt,
   });
 }
@@ -310,7 +286,6 @@ async function listShares(request, env) {
       size: rec.size,
       createdAt: rec.createdAt,
       expiresAt: rec.expiresAt,
-      accessCode: rec.accessCode || '',
     });
   }
   items.sort((a, b) => b.createdAt - a.createdAt);
@@ -332,12 +307,14 @@ export default {
     }
 
     if (path === '/api/config' && method === 'GET') {
+      const ip = clientIp(request);
       return json({
-        trusted: isTrusted(clientIp(request), env.TRUSTED_IPS),
-        ip: clientIp(request),
+        lan: isPrivateIp(ip),
+        trusted: isTrusted(ip, env.TRUSTED_IPS),
+        ip,
+        origin: url.origin,
         maxFileSize: Number(env.MAX_FILE_SIZE || 8388608),
         defaultTtl: Number(env.DEFAULT_TTL || 604800),
-        codeLength: 4,
       });
     }
 
@@ -412,9 +389,6 @@ export default {
       const code = normalizeCode(path.slice('/api/get/'.length));
       const rec = await getShare(code, env);
       if (!rec) return json({ error: '分享码不存在或已过期' }, 404);
-      if (!shareUnlocked(request, env, rec)) {
-        return json({ error: '需要提取码', needAccessCode: true }, 401);
-      }
       return json({
         ok: true,
         code,
@@ -432,9 +406,6 @@ export default {
       const code = normalizeCode(path.slice('/d/'.length));
       const rec = await getShare(code, env);
       if (!rec) return new Response('分享码不存在或已过期', { status: 404 });
-      if (!shareUnlocked(request, env, rec)) {
-        return new Response('需要提取码', { status: 401, headers: CORS_HEADERS });
-      }
       return rawShareResponse(rec, url);
     }
 
