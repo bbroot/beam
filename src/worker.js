@@ -58,22 +58,8 @@ function matchIp(ip, entry) {
   return (a & mask) === (b & mask);
 }
 
-// 局域网私有地址自动识别为本地环境
-function isPrivateIp(ip) {
-  return (
-    ip === '127.0.0.1' ||
-    ip === '::1' ||
-    /^10\./.test(ip) ||
-    /^192\.168\./.test(ip) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
-    /^169\.254\./.test(ip)
-  );
-}
-
 function isTrusted(ip, list) {
-  if (!ip) return false;
-  if (isPrivateIp(ip)) return true;
-  if (!list) return false;
+  if (!ip || !list) return false;
   return String(list)
     .split(',')
     .map((s) => s.trim())
@@ -307,12 +293,9 @@ export default {
     }
 
     if (path === '/api/config' && method === 'GET') {
-      const ip = clientIp(request);
       return json({
-        lan: isPrivateIp(ip),
-        trusted: isTrusted(ip, env.TRUSTED_IPS),
-        ip,
-        origin: url.origin,
+        trusted: isTrusted(clientIp(request), env.TRUSTED_IPS),
+        ip: clientIp(request),
         maxFileSize: Number(env.MAX_FILE_SIZE || 8388608),
         defaultTtl: Number(env.DEFAULT_TTL || 604800),
       });
