@@ -120,7 +120,7 @@ function render(data){
   if(!data.items.length){box.innerHTML='<p class="muted">暂无分享</p>';return;}
   box.innerHTML=data.items.map(it=>`<div class="item">
     <div class="line"><b class="code">${esc(it.code)}</b><span class="tag">${typeLabel(it.type)}</span><span>${esc(it.name||'')}</span></div>
-    <div class="muted">${fmtSize(it.size)} · 创建于 ${fmtTime(it.createdAt)} · 到期 ${fmtTime(it.expiresAt)} · 提取码 ${esc(it.accessCode||'-')}</div>
+    <div class="muted">${fmtSize(it.size)} · 创建于 ${fmtTime(it.createdAt)} · 到期 ${fmtTime(it.expiresAt)}</div>
     <div class="acts">
       <button class="mini" onclick="viewShare('${esc(it.code)}','${esc(it.type)}')">查看</button>
       <a class="mini" href="/admin/d/${esc(it.code)}${it.type==='image'?'?inline=1':''}" target="_blank">${it.type==='text'?'下载文本':'打开/下载'}</a>
