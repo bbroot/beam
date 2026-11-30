@@ -79,7 +79,7 @@ npx wrangler login                           # 登录 Cloudflare
 npx wrangler kv namespace create BEAM_KV     # 创建 KV，记下输出的 id
 ```
 
-把 id 填进 `wrangler.toml` 的 `[[kv_namespaces]]`，并设置 `ADMIN_PASSWORD`（可选 `TRUSTED_IPS`）。
+把 id 填进 `wrangler.toml` 的 `[[kv_namespaces]]`，并设置 `ADMIN_PASSWORD`；`TRUSTED_IPS` 已填安全默认值 `127.0.0.1`，按需改成你的公网出口 IP。
 
 ```bash
 npm run dev       # 本地调试
@@ -106,7 +106,7 @@ npm run lan       # 监听 0.0.0.0:8787
 | 变量 | 含义 |
 | --- | --- |
 | `ADMIN_PASSWORD` | 管理后台 `/admin` 的登录密码。默认空 = 后台不可用，请设置强密码。 |
-| `TRUSTED_IPS` | 额外信任的公网 IP，逗号分隔，支持 IPv4/CIDR，如 `"27.1.2.3"`。私有 IP 自动信任，无需填写。留空 = 云端访问者都需 4 位提取码。 |
+| `TRUSTED_IPS` | 额外信任的公网 IP，逗号分隔，支持 IPv4/CIDR，如 `"27.1.2.3"`。**不能留空**，默认 `127.0.0.1`（安全占位，不让任何外网 IP 免密）。私有/局域网 IP 自动信任，无需写在这里。 |
 | `DEFAULT_TTL` | 默认有效期（秒），`604800` = 7 天；`0` = 永久。 |
 | `MAX_FILE_SIZE` | 单文件大小上限（字节），默认 `8388608`（8MB）。KV 单值上限 25MB，base64 会放大约 1/3。 |
 | `BEAM_KV` | KV 命名空间绑定名，需替换 `wrangler.toml` 中的占位 id。 |
@@ -217,7 +217,7 @@ npx wrangler login                           # log in to Cloudflare
 npx wrangler kv namespace create BEAM_KV     # create KV; copy the printed id
 ```
 
-Put the id into `[[kv_namespaces]]` in `wrangler.toml` and set `ADMIN_PASSWORD` (optionally `TRUSTED_IPS`).
+Put the id into `[[kv_namespaces]]` in `wrangler.toml` and set `ADMIN_PASSWORD`. `TRUSTED_IPS` already has a safe default of `127.0.0.1`; change it to your public egress IP if needed.
 
 ```bash
 npm run dev       # local preview
@@ -244,7 +244,7 @@ The terminal shows that machine's LAN IP (e.g. `192.168.1.10`). Devices on the s
 | Variable | Meaning |
 | --- | --- |
 | `ADMIN_PASSWORD` | Password for `/admin`. Empty by default = admin disabled; set a strong one when deploying. |
-| `TRUSTED_IPS` | Extra trusted public IPs, comma-separated, IPv4/CIDR supported, e.g. `"27.1.2.3"`. Private IPs are trusted automatically. Empty = every WAN visitor needs the 4-digit code. |
+| `TRUSTED_IPS` | Extra trusted public IPs, comma-separated, IPv4/CIDR supported, e.g. `"27.1.2.3"`. **Must not be empty**; defaults to `127.0.0.1` (safe placeholder that exempts no WAN IP). Private/LAN IPs are trusted automatically and need not be listed. |
 | `DEFAULT_TTL` | Default lifetime in seconds; `604800` = 7 days, `0` = forever. |
 | `MAX_FILE_SIZE` | Upload cap in bytes, `8388608` (8MB) by default. KV value limit is 25MB and base64 adds ~1/3. |
 | `BEAM_KV` | KV binding name; replace the placeholder id in `wrangler.toml`. |
