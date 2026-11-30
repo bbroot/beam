@@ -74,6 +74,7 @@
 
 <script>
 const $ = (s) => document.querySelector(s);
+let adminToken = sessionStorage.getItem('beam_admin_token') || '';
 let toastTimer;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function fmtSize(n){n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
@@ -85,8 +86,11 @@ function showLogin(){$('#login').classList.remove('hidden');$('#panel').classLis
 function showPanel(){$('#login').classList.add('hidden');$('#panel').classList.remove('hidden');}
 
 async function req(path, opts={}){
+  const o=Object.assign({},opts);
+  o.headers=Object.assign({},opts.headers||{});
+  if(adminToken)o.headers['X-Admin-Token']=adminToken;
   let res;
-  try{res=await fetch(path,opts);}catch(e){toast('网络错误');throw e;}
+  try{res=await fetch(path,o);}catch(e){toast('网络错误');throw e;}
   if(res.status===401){showLogin();throw new Error('需要管理员密码');}
   let data={};try{data=await res.json();}catch(e){}
   if(!res.ok)throw new Error(data.error||('请求失败 '+res.status));
@@ -94,15 +98,19 @@ async function req(path, opts={}){
 }
 
 async function login(){
-  const pw=$('#pw').value;
+  const pw=$('#pw').value.trim();
   if(!pw){toast('请输入密码');return;}
+  toast('登录中…');
   let res,data={};
   try{
     res=await fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
     data=await res.json().catch(()=>({}));
   }catch(e){toast('网络错误');return;}
   if(!res.ok){toast(data.error||'登录失败');return;}
+  adminToken=data.token||'';
+  sessionStorage.setItem('beam_admin_token',adminToken);
   $('#pw').value='';
+  toast('登录成功');
   await load();
 }
 
