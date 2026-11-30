@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>workjs · 设备中转站</title>
+<title>Beam · 闪传</title>
 <style>
   :root{
     --bg:#f5f7fb; --card:#fff; --line:#e3e8f0; --text:#1c2434; --muted:#7a869a;
@@ -62,7 +62,7 @@
   <header>
     <div class="brand">
       <div class="logo">W</div>
-      <div><h1>workjs · 设备中转站</h1><p>文字 / 文件 / 图片，通过短码在多设备间互传</p></div>
+      <div><h1>Beam · 闪传</h1><p>文字 / 文件 / 图片，通过短码在多设备间互传</p></div>
     </div>
     <div id="badge" class="badge">检测中…</div>
   </header>
@@ -122,7 +122,7 @@
     </section>
   </div>
 
-  <footer>workjs · Cloudflare Worker + KV · 当前 IP：<span id="myip">-</span></footer>
+  <footer>Beam · Cloudflare Worker + KV · 当前 IP：<span id="myip">-</span></footer>
 </div>
 
 <div id="gate" class="modal hidden">
@@ -141,7 +141,7 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 let cfg = null;
-let code = sessionStorage.getItem('workjs_code') || '';
+let code = sessionStorage.getItem('beam_code') || '';
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function fmtSize(n){n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
@@ -149,7 +149,7 @@ function fmtTime(ts){if(!ts)return'永久';return new Date(ts).toLocaleString('z
 function typeLabel(t){return {text:'文字',file:'文件',image:'图片'}[t]||t;}
 let toastTimer;
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
-function setCookie(c){document.cookie='workjs_code='+encodeURIComponent(c)+'; path=/; SameSite=Lax; Max-Age=2592000';}
+function setCookie(c){document.cookie='beam_code='+encodeURIComponent(c)+'; path=/; SameSite=Lax; Max-Age=2592000';}
 
 async function api(path, opts={}){
   const o=Object.assign({},opts);
@@ -168,7 +168,7 @@ function showGate(show){$('#gate').classList.toggle('hidden',!show);if(show)setT
 async function submitGate(){
   const v=$('#gateCode').value.trim();
   if(!v){toast('请输入提取码');return;}
-  code=v;sessionStorage.setItem('workjs_code',v);setCookie(v);
+  code=v;sessionStorage.setItem('beam_code',v);setCookie(v);
   showGate(false);
   toast('验证成功');
   await init();

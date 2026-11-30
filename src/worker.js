@@ -65,7 +65,7 @@ function cookieValue(request, name) {
 function getProvidedCode(request) {
   return (
     request.headers.get('X-Access-Code') ||
-    cookieValue(request, 'workjs_code') ||
+    cookieValue(request, 'beam_code') ||
     new URL(request.url).searchParams.get('k') ||
     ''
   );
@@ -81,8 +81,8 @@ function authOk(request, env) {
 }
 
 // ---------- 管理后台 ----------
-const ADMIN_COOKIE = 'workjs_admin';
-const ADMIN_MESSAGE = 'workjs-admin-v1';
+const ADMIN_COOKIE = 'beam_admin';
+const ADMIN_MESSAGE = 'beam-admin-v1';
 
 function base64Url(bytes) {
   let s = '';
@@ -112,7 +112,7 @@ async function allShareKeys(env) {
   const keys = [];
   let cursor = null;
   do {
-    const result = await env.WORKJS_KV.list({ prefix: KEY_PREFIX, limit: 1000, cursor });
+    const result = await env.BEAM_KV.list({ prefix: KEY_PREFIX, limit: 1000, cursor });
     keys.push(...result.keys.map((k) => k.name));
     cursor = result.list_complete ? null : result.cursor;
   } while (cursor);
@@ -143,7 +143,7 @@ async function adminList(env, url) {
 
 async function adminClear(env) {
   const keys = await allShareKeys(env);
-  for (const key of keys) await env.WORKJS_KV.delete(key);
+  for (const key of keys) await env.BEAM_KV.delete(key);
   return json({ ok: true, deleted: keys.length });
 }
 
@@ -224,7 +224,7 @@ async function createShare(request, env, origin) {
   let code = '';
   for (let i = 0; i < 6; i++) {
     code = genCode();
-    if (!(await env.WORKJS_KV.get(KEY_PREFIX + code))) break;
+    if (!(await env.BEAM_KV.get(KEY_PREFIX + code))) break;
   }
 
   const now = Date.now();
@@ -239,7 +239,7 @@ async function createShare(request, env, origin) {
     expiresAt: ttl > 0 ? now + ttl * 1000 : null,
   };
   const options = ttl > 0 ? { expirationTtl: ttl } : {};
-  await env.WORKJS_KV.put(KEY_PREFIX + code, JSON.stringify(record), options);
+  await env.BEAM_KV.put(KEY_PREFIX + code, JSON.stringify(record), options);
 
   return json({
     ok: true,
@@ -252,7 +252,7 @@ async function createShare(request, env, origin) {
 }
 
 async function getShare(code, env) {
-  const raw = await env.WORKJS_KV.get(KEY_PREFIX + code);
+  const raw = await env.BEAM_KV.get(KEY_PREFIX + code);
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -266,7 +266,7 @@ async function listShares(request, env) {
     return json({ error: '仅本地设备可查看最近分享' }, 403);
   }
   const limit = Math.min(Number(new URL(request.url).searchParams.get('limit')) || 20, 100);
-  const result = await env.WORKJS_KV.list({ prefix: KEY_PREFIX, limit });
+  const result = await env.BEAM_KV.list({ prefix: KEY_PREFIX, limit });
   const items = [];
   for (const key of result.keys) {
     const rec = await getShare(key.name.slice(KEY_PREFIX.length), env);
@@ -360,7 +360,7 @@ export default {
 
       if (path.startsWith('/admin/api/delete/') && (method === 'POST' || method === 'DELETE')) {
         const code = normalizeCode(path.slice('/admin/api/delete/'.length));
-        await env.WORKJS_KV.delete(KEY_PREFIX + code);
+        await env.BEAM_KV.delete(KEY_PREFIX + code);
         return json({ ok: true });
       }
 
@@ -405,7 +405,7 @@ export default {
 
     if (path.startsWith('/api/delete/') && (method === 'POST' || method === 'DELETE')) {
       const code = normalizeCode(path.slice('/api/delete/'.length));
-      await env.WORKJS_KV.delete(KEY_PREFIX + code);
+      await env.BEAM_KV.delete(KEY_PREFIX + code);
       return json({ ok: true });
     }
 

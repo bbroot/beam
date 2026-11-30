@@ -1,10 +1,10 @@
-name = "workjs"
+name = "beam"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
-# 把下面 id 换成你执行 `npx wrangler kv namespace create WORKJS_KV` 得到的 id
+# 把下面 id 换成你执行 `npx wrangler kv namespace create BEAM_KV` 得到的 id
 [[kv_namespaces]]
-binding = "WORKJS_KV"
+binding = "BEAM_KV"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
 [vars]
