@@ -322,10 +322,10 @@ export default {
       }
       const token = await adminToken(env.ADMIN_PASSWORD);
       return json(
-        { ok: true },
+        { ok: true, token },
         200,
         {
-          'Set-Cookie': `${ADMIN_COOKIE}=${token}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age=2592000`,
+          'Set-Cookie': `${ADMIN_COOKIE}=${token}; Path=/admin; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`,
         }
       );
     }
